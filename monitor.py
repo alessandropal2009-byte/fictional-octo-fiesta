@@ -10,18 +10,31 @@ TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
 URL_SITO = "https://currencystrengthmeter.org/"
 
-SOGLIA_DIFFERENZA = 0.1
-COOLDOWN_ORE = 3
+SOGLIA_DIFFERENZA = 4.0   # Differenza minima tra valuta forte e debole (scala 0-10)
+COOLDOWN_ORE = 3          # Ore di pausa prima di ri-notificare la stessa coppia
 FILE_MEMORIA = "storico.json"
+
 
 def invia_telegram(messaggio):
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
     payload = {"chat_id": CHAT_ID, "text": messaggio, "parse_mode": "Markdown"}
-    requests.post(url, data=payload, timeout=10)
+    try:
+        r = requests.post(url, data=payload, timeout=15)
+        print("Risposta Telegram:", r.status_code, r.text)
+        time.sleep(0.5)
+    except Exception as e:
+        print("Errore invio Telegram:", e)
+
 
 def leggi_forza_valute():
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
-    risposta = requests.get(URL_SITO, headers=headers, timeout=15)
+    try:
+        risposta = requests.get(URL_SITO, headers=headers, timeout=15)
+        risposta.raise_for_status()
+    except Exception as e:
+        print("Errore caricamento sito:", e)
+        return {}
+
     soup = BeautifulSoup(risposta.text, "html.parser")
     forze = {}
 
@@ -37,6 +50,7 @@ def leggi_forza_valute():
                 forze[valuta] = round(percentuale / 10, 2)
     return forze
 
+
 def carica_memoria():
     if os.path.exists(FILE_MEMORIA):
         try:
@@ -46,9 +60,11 @@ def carica_memoria():
             pass
     return {"ultime_forze": {}, "ultimi_alert": {}}
 
+
 def salva_memoria(dati):
     with open(FILE_MEMORIA, "w") as f:
         json.dump(dati, f, indent=4)
+
 
 def controlla():
     forze_attuali = leggi_forza_valute()
@@ -73,6 +89,7 @@ def controlla():
                 debole = v2 if forte == v1 else v1
                 coppia = f"{forte}/{debole}"
 
+                # Filtro anti-ritardo: verifica se la forbice si sta allargando
                 if forte in forze_precedenti and debole in forze_precedenti:
                     diff_precedente = abs(forze_precedenti[forte] - forze_precedenti[debole])
                     delta = round(diff_attuale - diff_precedente, 2)
@@ -96,6 +113,7 @@ def controlla():
     memoria["ultime_forze"] = forze_attuali
     memoria["ultimi_alert"] = ultimi_alert
     salva_memoria(memoria)
+
 
 if __name__ == "__main__":
     controlla()
