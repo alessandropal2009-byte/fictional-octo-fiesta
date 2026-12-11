@@ -1,4 +1,29 @@
-- name: Salva memoria storico
+name: Controllo Valute
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  controllo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scarica codice
+        uses: actions/checkout@v4
+
+      - name: Installa librerie
+        run: pip install requests beautifulsoup4
+
+      - name: Esegui monitor
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: python monitor.py
+
+      - name: Salva memoria storico
         run: |
           git config user.name "Bot Valute"
           git config user.email "bot@users.noreply.github.com"
