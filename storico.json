@@ -1,13 +1,13 @@
 {
     "ultime_forze": {
         "AUD": 5.0,
-        "CAD": 2.0,
+        "CAD": 3.0,
         "CHF": 1.0,
-        "EUR": 6.0,
+        "EUR": 7.0,
         "GBP": 10.0,
-        "JPY": 2.0,
-        "NZD": 8.0,
-        "USD": 2.0
+        "JPY": 4.0,
+        "NZD": 7.0,
+        "USD": 4.0
     },
     "ultimi_alert": {
         "AUD/CAD": 1797526243.790031,
